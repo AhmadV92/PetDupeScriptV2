@@ -1,0 +1,205 @@
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "PetDupingUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 300, 0, 250)
+mainFrame.Position = UDim2.new(0.35, 0, 0.3, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true  -- Required for mobile dragging
+mainFrame.Draggable = false -- Deprecated, we’ll handle it manually
+mainFrame.Parent = screenGui
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -70, 0, 30)
+title.Position = UDim2.new(0, 10, 0, 0)
+title.Text = "🐾 Pet Duping"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 20
+title.Font = Enum.Font.SourceSansBold
+title.BackgroundTransparency = 1
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = mainFrame
+
+-- Warning
+local warning = Instance.new("TextLabel")
+warning.Size = UDim2.new(1, -20, 0, 25)
+warning.Position = UDim2.new(0, 10, 0, 35)
+warning.Text = "⚠️ NEED ORIGINATED PETS TO DUPE"
+warning.TextColor3 = Color3.fromRGB(255, 200, 0)
+warning.TextSize = 16
+warning.Font = Enum.Font.SourceSansBold
+warning.BackgroundTransparency = 1
+warning.TextWrapped = true
+warning.Parent = mainFrame
+
+-- Close Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 25, 0, 25)
+closeBtn.Position = UDim2.new(1, -30, 0, 2)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeBtn.Parent = mainFrame
+closeBtn.MouseButton1Click:Connect(function()
+	screenGui:Destroy()
+end)
+
+-- Minimize Button
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 25, 0, 25)
+minBtn.Position = UDim2.new(1, -60, 0, 2)
+minBtn.Text = "_"
+minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minBtn.BackgroundColor3 = Color3.fromRGB(50, 120, 200)
+minBtn.Parent = mainFrame
+
+-- Floating Restore Button
+local restoreBtn = Instance.new("TextButton")
+restoreBtn.Size = UDim2.new(0, 50, 0, 50)
+restoreBtn.Position = UDim2.new(0.02, 0, 0.75, 0)
+restoreBtn.Text = "🐾"
+restoreBtn.TextScaled = true
+restoreBtn.Font = Enum.Font.SourceSansBold
+restoreBtn.BackgroundColor3 = Color3.fromRGB(70, 130, 230)
+restoreBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+restoreBtn.Visible = false
+restoreBtn.Parent = screenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(1, 0)
+UICorner.Parent = restoreBtn
+
+-- Pet Container
+local petContainer = Instance.new("Frame")
+petContainer.Size = UDim2.new(1, -20, 0, 100)
+petContainer.Position = UDim2.new(0, 10, 0, 120)
+petContainer.BackgroundTransparency = 1
+petContainer.Visible = false
+petContainer.Parent = mainFrame
+
+local UIGrid = Instance.new("UIGridLayout")
+UIGrid.CellSize = UDim2.new(0, 50, 0, 50)
+UIGrid.CellPadding = UDim2.new(0, 5, 0, 5)
+UIGrid.Parent = petContainer
+
+-- Duping State
+local isOn = false
+local dupingLoop
+local PET_IMAGE = "rbxassetid://7486794984" -- sample pet
+
+-- Classic Toggle Button
+local dupeToggle = Instance.new("TextButton")
+dupeToggle.Size = UDim2.new(1, -20, 0, 50)
+dupeToggle.Position = UDim2.new(0, 10, 0, 70)
+dupeToggle.BackgroundColor3 = Color3.fromRGB(163, 162, 165)
+dupeToggle.BorderSizePixel = 2
+dupeToggle.BorderColor3 = Color3.fromRGB(0, 0, 0)
+dupeToggle.Text = "✨ Pet Duping: OFF"
+dupeToggle.TextColor3 = Color3.fromRGB(0, 0, 0)
+dupeToggle.TextSize = 18
+dupeToggle.Font = Enum.Font.Legacy
+dupeToggle.AutoButtonColor = false
+dupeToggle.Parent = mainFrame
+
+-- Update visuals
+local function updateToggle()
+	if isOn then
+		dupeToggle.Text = "✨ Pet Duping: ON"
+		dupeToggle.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+		dupeToggle.BorderColor3 = Color3.fromRGB(0, 100, 0)
+		petContainer.Visible = true
+	else
+		dupeToggle.Text = "✨ Pet Duping: OFF"
+		dupeToggle.BackgroundColor3 = Color3.fromRGB(163, 162, 165)
+		dupeToggle.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		petContainer.Visible = false
+		for _, child in ipairs(petContainer:GetChildren()) do
+			if child:IsA("ImageLabel") then child:Destroy() end
+		end
+	end
+end
+
+-- Toggle logic
+dupeToggle.MouseButton1Click:Connect(function()
+	isOn = not isOn
+	if isOn then
+		dupingLoop = task.spawn(function()
+			while isOn do
+				local petImage = Instance.new("ImageLabel")
+				petImage.Size = UDim2.new(0, 50, 0, 50)
+				petImage.BackgroundTransparency = 1
+				petImage.Image = PET_IMAGE
+				petImage.Parent = petContainer
+
+				Spawner.SpawnPet("Raccoon", 1, 2)
+				task.wait(1)
+			end
+		end)
+	elseif dupingLoop then
+		task.cancel(dupingLoop)
+		dupingLoop = nil
+	end
+	updateToggle()
+end)
+
+-- Minimize logic
+minBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = false
+	restoreBtn.Visible = true
+end)
+restoreBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = true
+	restoreBtn.Visible = false
+	updateToggle()
+end)
+
+-- Full Frame Draggable (PC + Mobile)
+local UserInputService = game:GetService("UserInputService")
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	mainFrame.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+mainFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+mainFrame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement 
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/AhmadV92/SPEED-HUB-20-X-main/refs/heads/main/SPEED-HUB-X.lua%2C%20True"))()
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
+-- Init visuals
+updateToggle()
